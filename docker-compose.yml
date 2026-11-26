@@ -1,0 +1,166 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - shoes-network
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - shoes-network
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - shoes-network
+  elasticsearch:
+    image: elasticsearch:8.17.0
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - shoes-network
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: start
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HOSTNAME: auth.shoes.vaitekus.website
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: true
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    depends_on:
+      - postgres
+    networks:
+      - shoes-network
+  catalog-api:
+    image: ghcr.io/vaytekus/shoes-catalog-api:latest
+    restart: unless-stopped
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__azure-blobs=${AZURE_BLOBS_CONNECTION_STRING}
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Username=${RABBITMQ_USER}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - Elasticsearch__Url=http://elasticsearch:9200
+      - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
+    depends_on:
+      - postgres
+      - rabbitmq
+      - elasticsearch
+    networks:
+      - shoes-network
+
+  basket-api:
+    image: ghcr.io/vaytekus/shoes-basket-api:latest
+    restart: unless-stopped
+    environment:
+      - ConnectionStrings__redis=redis:6379
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Username=${RABBITMQ_USER}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
+    depends_on:
+      - redis
+      - rabbitmq
+    networks:
+      - shoes-network
+
+  order-api:
+    image: ghcr.io/vaytekus/shoes-order-api:latest
+    restart: unless-stopped
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Username=${RABBITMQ_USER}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
+      - NovaPoshta__ApiKey=${NOVA_POSHTA_API_KEY}
+      - NovaPoshta__ApiUrl=https://api.novaposhta.ua/v2.0/json/
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - shoes-network
+
+  wishlist-api:
+    image: ghcr.io/vaytekus/shoes-wishlist-api:latest
+    restart: unless-stopped
+    environment:
+      - ConnectionStrings__redis=redis:6379
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Username=${RABBITMQ_USER}
+      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
+    depends_on:
+      - redis
+      - rabbitmq
+    networks:
+      - shoes-network
+  shoes-ui:
+    image: ghcr.io/vaytekus/shoes-ui:latest
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_KEYCLOAK_URL=https://auth.shoes.vaitekus.website/realms/shoes-shop
+      - NOVA_POSHTA_API_KEY=${NOVA_POSHTA_API_KEY}
+      - CATALOG_API_URL=http://catalog-api:8080
+      - BASKET_API_URL=http://basket-api:8080
+      - ORDER_API_URL=http://order-api:8080
+      - WISHLIST_API_URL=http://wishlist-api:8080
+    networks:
+      - shoes-network
+  shoes-admin:
+    image: ghcr.io/vaytekus/shoes-admin:latest
+    restart: unless-stopped
+    networks:
+      - shoes-network
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    depends_on:
+      - shoes-ui
+      - shoes-admin
+      - catalog-api
+      - basket-api
+      - order-api
+      - wishlist-api
+    networks:
+      - shoes-network
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  elasticsearch_data:
+networks:
+  shoes-network:
+    driver: bridge
