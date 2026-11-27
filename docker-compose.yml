@@ -60,7 +60,7 @@ services:
     image: ghcr.io/vaytekus/shoes-catalog-api:latest
     restart: unless-stopped
     environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__catalog-db=Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - ConnectionStrings__azure-blobs=${AZURE_BLOBS_CONNECTION_STRING}
       - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Elasticsearch__Url=http://elasticsearch:9200
@@ -89,7 +89,7 @@ services:
     image: ghcr.io/vaytekus/shoes-order-api:latest
     restart: unless-stopped
     environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__order-db=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${ POSTGRES_PASSWORD }
       - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
       - NovaPoshta__ApiKey=${NOVA_POSHTA_API_KEY}
