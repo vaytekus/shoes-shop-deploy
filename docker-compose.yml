@@ -89,7 +89,7 @@ services:
     image: ghcr.io/vaytekus/shoes-order-api:latest
     restart: unless-stopped
     environment:
-      - ConnectionStrings__order-db=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${ POSTGRES_PASSWORD }
+      - ConnectionStrings__order-db=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
       - NovaPoshta__ApiKey=${NOVA_POSHTA_API_KEY}
