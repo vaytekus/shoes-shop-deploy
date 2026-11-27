@@ -62,9 +62,7 @@ services:
     environment:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=catalog_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       - ConnectionStrings__azure-blobs=${AZURE_BLOBS_CONNECTION_STRING}
-      - RabbitMq__Host=rabbitmq
-      - RabbitMq__Username=${RABBITMQ_USER}
-      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Elasticsearch__Url=http://elasticsearch:9200
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
     depends_on:
@@ -79,9 +77,7 @@ services:
     restart: unless-stopped
     environment:
       - ConnectionStrings__redis=redis:6379
-      - RabbitMq__Host=rabbitmq
-      - RabbitMq__Username=${RABBITMQ_USER}
-      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
     depends_on:
       - redis
@@ -94,9 +90,7 @@ services:
     restart: unless-stopped
     environment:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=order_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      - RabbitMq__Host=rabbitmq
-      - RabbitMq__Username=${RABBITMQ_USER}
-      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
       - NovaPoshta__ApiKey=${NOVA_POSHTA_API_KEY}
       - NovaPoshta__ApiUrl=https://api.novaposhta.ua/v2.0/json/
@@ -111,9 +105,7 @@ services:
     restart: unless-stopped
     environment:
       - ConnectionStrings__redis=redis:6379
-      - RabbitMq__Host=rabbitmq
-      - RabbitMq__Username=${RABBITMQ_USER}
-      - RabbitMq__Password=${RABBITMQ_PASSWORD}
+      - ConnectionStrings__rabbitmq=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq
       - Keycloak__Authority=http://keycloak:8080/realms/shoes-shop
     depends_on:
       - redis
