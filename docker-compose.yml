@@ -112,6 +112,16 @@ services:
       - rabbitmq
     networks:
       - shoes-network
+  user-api:
+    image: ghcr.io/vaytekus/shoes-user-api:latest
+    restart: unless-stopped
+    environment:
+      - Keycloak__BaseUrl=http://keycloak:8080
+      - ConnectionStrings__azure-blobs=${AZURE_BLOBS_CONNECTION_STRING}
+    depends_on:
+      - keycloak
+    networks:
+      - shoes-network
   shoes-ui:
     image: ghcr.io/vaytekus/shoes-ui:latest
     restart: unless-stopped
