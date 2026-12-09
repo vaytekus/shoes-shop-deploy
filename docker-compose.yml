@@ -118,6 +118,9 @@ services:
     environment:
       - Keycloak__BaseUrl=http://keycloak:8080
       - ConnectionStrings__azure-blobs=${AZURE_BLOBS_CONNECTION_STRING}
+      - Keycloak__AdminUsername=${KEYCLOAK_ADMIN}
+      - Keycloak__AdminPassword=${KEYCLOAK_ADMIN_PASSWORD}
+      - Keycloak__Realm=shoes-shop
     depends_on:
       - keycloak
     networks:
